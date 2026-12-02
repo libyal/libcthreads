@@ -24,16 +24,24 @@
 #include <memory.h>
 #include <types.h>
 
-#if defined( HAVE_STDLIB_H ) || defined( WINAPI )
-#include <stdlib.h>
+#if defined( HAVE_GNU_DL_DLSYM ) && defined( __GNUC__ )
+#if !defined( __USE_GNU )
+#define __USE_GNU
+#define CTHREADS_TEST_DEFINITION_GNU
 #endif
+
+#include <dlfcn.h>
+
+#if defined( CTHREADS_TEST_DEFINITION_GNU )
+#undef __USE_GNU
+#undef CTHREADS_TEST_DEFINITION_GNU
+#endif
+#endif /* defined( HAVE_GNU_DL_DLSYM ) && defined( __GNUC__ ) */
 
 #include <errno.h>
 
-#if defined( HAVE_GNU_DL_DLSYM ) && defined( __GNUC__ )
-#define __USE_GNU
-#include <dlfcn.h>
-#undef __USE_GNU
+#if defined( HAVE_STDLIB_H ) || defined( WINAPI )
+#include <stdlib.h>
 #endif
 
 #if defined( HAVE_GNU_DL_DLSYM ) && defined( __GNUC__ ) && !defined( __clang__ ) && !defined( __CYGWIN__ )
@@ -133,7 +141,7 @@ int cthreads_test_pthread_cond_broadcast_attempts_before_fail             = -1;
  * Returns 0 if successful or an error value otherwise
  */
 int pthread_cond_broadcast(
-      pthread_cond_t *cond )
+     pthread_cond_t *cond )
 {
 	int result = 0;
 
@@ -171,8 +179,8 @@ int cthreads_test_pthread_cond_wait_attempts_before_fail                        
  * Returns 0 if successful or an error value otherwise
  */
 int pthread_cond_wait(
-      pthread_cond_t *cond,
-      pthread_mutex_t *mutex )
+     pthread_cond_t *cond,
+     pthread_mutex_t *mutex )
 {
 	int result = 0;
 
@@ -199,6 +207,88 @@ int pthread_cond_wait(
 	}
 	result = cthreads_test_real_pthread_cond_wait(
 	          cond,
+	          mutex );
+
+	return( result );
+}
+
+static int (*cthreads_test_real_pthread_cond_destroy)(pthread_cond_t *) = NULL;
+int cthreads_test_pthread_cond_destroy_attempts_before_fail             = -1;
+
+/* Custom pthread_cond_destroy for testing error cases
+ * Returns 0 if successful or an error value otherwise
+ */
+int pthread_cond_destroy(
+     pthread_cond_t *cond )
+{
+	int result = 0;
+
+	if( cthreads_test_real_pthread_cond_destroy == NULL )
+	{
+		cthreads_test_real_pthread_cond_destroy = dlsym(
+		                                           RTLD_NEXT,
+		                                           "pthread_cond_destroy" );
+
+		if( cthreads_test_real_pthread_cond_destroy == NULL )
+		{
+			return( EBUSY );
+		}
+	}
+	if( cthreads_test_pthread_cond_destroy_attempts_before_fail == 0 )
+	{
+		cthreads_test_real_pthread_cond_destroy(
+		 cond );
+
+		cthreads_test_pthread_cond_destroy_attempts_before_fail = -1;
+
+		return( EBUSY );
+	}
+	else if( cthreads_test_pthread_cond_destroy_attempts_before_fail > 0 )
+	{
+		cthreads_test_pthread_cond_destroy_attempts_before_fail--;
+	}
+	result = cthreads_test_real_pthread_cond_destroy(
+	          cond );
+
+	return( result );
+}
+
+static int (*cthreads_test_real_pthread_mutex_destroy)(pthread_mutex_t *) = NULL;
+int cthreads_test_pthread_mutex_destroy_attempts_before_fail              = -1;
+
+/* Custom pthread_mutex_destroy for testing error cases
+ * Returns 0 if successful or an error value otherwise
+ */
+int pthread_mutex_destroy(
+     pthread_mutex_t *mutex )
+{
+	int result = 0;
+
+	if( cthreads_test_real_pthread_mutex_destroy == NULL )
+	{
+		cthreads_test_real_pthread_mutex_destroy = dlsym(
+		                                            RTLD_NEXT,
+		                                            "pthread_mutex_destroy" );
+
+		if( cthreads_test_real_pthread_mutex_destroy == NULL )
+		{
+			return( EBUSY );
+		}
+	}
+	if( cthreads_test_pthread_mutex_destroy_attempts_before_fail == 0 )
+	{
+		cthreads_test_real_pthread_mutex_destroy(
+		 mutex );
+
+		cthreads_test_pthread_mutex_destroy_attempts_before_fail = -1;
+
+		return( EBUSY );
+	}
+	else if( cthreads_test_pthread_mutex_destroy_attempts_before_fail > 0 )
+	{
+		cthreads_test_pthread_mutex_destroy_attempts_before_fail--;
+	}
+	result = cthreads_test_real_pthread_mutex_destroy(
 	          mutex );
 
 	return( result );
@@ -299,6 +389,36 @@ int cthreads_test_queue_value_compare_function(
 		return( LIBCTHREADS_COMPARE_GREATER );
 	}
 	return( LIBCTHREADS_COMPARE_EQUAL );
+}
+
+/* Test value compare function that returns -1
+ * Returns -1 on error
+ */
+int cthreads_test_queue_error_value_compare_function(
+     int *first_value CTHREADS_TEST_ATTRIBUTE_UNUSED,
+     int *second_value CTHREADS_TEST_ATTRIBUTE_UNUSED,
+     libcthreads_error_t **error CTHREADS_TEST_ATTRIBUTE_UNUSED )
+{
+	CTHREADS_TEST_UNREFERENCED_PARAMETER( first_value )
+	CTHREADS_TEST_UNREFERENCED_PARAMETER( second_value )
+	CTHREADS_TEST_UNREFERENCED_PARAMETER( error )
+
+	return( -1 );
+}
+
+/* Test value compare function that returns an unsupported value
+ * Returns an unsupported value
+ */
+int cthreads_test_queue_unsupported_value_compare_function(
+     int *first_value CTHREADS_TEST_ATTRIBUTE_UNUSED,
+     int *second_value CTHREADS_TEST_ATTRIBUTE_UNUSED,
+     libcthreads_error_t **error CTHREADS_TEST_ATTRIBUTE_UNUSED )
+{
+	CTHREADS_TEST_UNREFERENCED_PARAMETER( first_value )
+	CTHREADS_TEST_UNREFERENCED_PARAMETER( second_value )
+	CTHREADS_TEST_UNREFERENCED_PARAMETER( error )
+
+	return( 42 );
 }
 
 /* The thread pop callback function
@@ -733,8 +853,156 @@ int cthreads_test_queue_free(
 	libcerror_error_free(
 	 &error );
 
-	/* TODO test with libcthreads_condition_free failing 2 times */
-	/* TODO test with libcthreads_mutex_free failing 1 time */
+#if defined( HAVE_CTHREADS_TEST_FUNCTION_HOOK )
+
+	/* Test libcthreads_queue_free with pthread_cond_destroy failing on full_condition
+	 */
+	result = libcthreads_queue_initialize(
+	          &queue,
+	          10,
+	          &error );
+
+	CTHREADS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	CTHREADS_TEST_ASSERT_IS_NOT_NULL(
+	 "queue",
+	 queue );
+
+	CTHREADS_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	cthreads_test_pthread_cond_destroy_attempts_before_fail = 0;
+
+	result = libcthreads_queue_free(
+	          &queue,
+	          NULL,
+	          &error );
+
+	if( cthreads_test_pthread_cond_destroy_attempts_before_fail != -1 )
+	{
+		cthreads_test_pthread_cond_destroy_attempts_before_fail = -1;
+	}
+	else
+	{
+		CTHREADS_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		CTHREADS_TEST_ASSERT_IS_NULL(
+		 "queue",
+		 queue );
+
+		CTHREADS_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+	/* Test libcthreads_queue_free with pthread_cond_destroy failing on empty_condition
+	 */
+	result = libcthreads_queue_initialize(
+	          &queue,
+	          10,
+	          &error );
+
+	CTHREADS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	CTHREADS_TEST_ASSERT_IS_NOT_NULL(
+	 "queue",
+	 queue );
+
+	CTHREADS_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	cthreads_test_pthread_cond_destroy_attempts_before_fail = 1;
+
+	result = libcthreads_queue_free(
+	          &queue,
+	          NULL,
+	          &error );
+
+	if( cthreads_test_pthread_cond_destroy_attempts_before_fail != -1 )
+	{
+		cthreads_test_pthread_cond_destroy_attempts_before_fail = -1;
+	}
+	else
+	{
+		CTHREADS_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		CTHREADS_TEST_ASSERT_IS_NULL(
+		 "queue",
+		 queue );
+
+		CTHREADS_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+	/* Test libcthreads_queue_free with pthread_mutex_destroy failing on condition_mutex
+	 */
+	result = libcthreads_queue_initialize(
+	          &queue,
+	          10,
+	          &error );
+
+	CTHREADS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	CTHREADS_TEST_ASSERT_IS_NOT_NULL(
+	 "queue",
+	 queue );
+
+	CTHREADS_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	cthreads_test_pthread_mutex_destroy_attempts_before_fail = 0;
+
+	result = libcthreads_queue_free(
+	          &queue,
+	          NULL,
+	          &error );
+
+	if( cthreads_test_pthread_mutex_destroy_attempts_before_fail != -1 )
+	{
+		cthreads_test_pthread_mutex_destroy_attempts_before_fail = -1;
+	}
+	else
+	{
+		CTHREADS_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		CTHREADS_TEST_ASSERT_IS_NULL(
+		 "queue",
+		 queue );
+
+		CTHREADS_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+#endif /* defined( HAVE_CTHREADS_TEST_FUNCTION_HOOK ) */
 
 	/* Initialize test
 	 */
@@ -814,6 +1082,11 @@ int cthreads_test_queue_empty(
 	intptr_t **values_array    = NULL;
 	int result                 = 0;
 
+#if defined( HAVE_CTHREADS_TEST_FUNCTION_HOOK )
+	intptr_t *value            = NULL;
+	int queued_value           = 1;
+#endif
+
 	/* Initialize test
 	 */
 	result = libcthreads_queue_initialize(
@@ -848,8 +1121,6 @@ int cthreads_test_queue_empty(
 	CTHREADS_TEST_ASSERT_IS_NULL(
 	 "error",
 	 error );
-
-	/* TODO test libcthreads_queue_empty on filled queue without stalling */
 
 	/* Test error cases
 	 */
@@ -921,6 +1192,20 @@ int cthreads_test_queue_empty(
 	}
 	/* Test libcthreads_queue_empty with pthread_cond_wait failing in libcthreads_condition_wait
 	 */
+	result = libcthreads_queue_push(
+	          queue,
+	          (intptr_t *) &queued_value,
+	          &error );
+
+	CTHREADS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	CTHREADS_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
 	cthreads_test_pthread_cond_wait_attempts_before_fail = 0;
 
 	result = libcthreads_queue_empty(
@@ -945,6 +1230,19 @@ int cthreads_test_queue_empty(
 		libcerror_error_free(
 		 &error );
 	}
+	result = libcthreads_queue_pop(
+	          queue,
+	          &value,
+	          &error );
+
+	CTHREADS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	CTHREADS_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
 	/* Test libcthreads_queue_empty with pthread_mutex_unlock failing in libcthreads_mutex_release
 	 */
 	cthreads_test_pthread_mutex_unlock_attempts_before_fail = 0;
@@ -1040,7 +1338,7 @@ int cthreads_test_queue_try_pop(
 	 */
 	result = libcthreads_queue_initialize(
 	          &queue,
-	          10,
+	          2,
 	          &error );
 
 	CTHREADS_TEST_ASSERT_EQUAL_INT(
@@ -1102,7 +1400,7 @@ int cthreads_test_queue_try_pop(
 	 "error",
 	 error );
 
-	/* Test regular cases
+	/* Test regular cases (pop twice to exercise pop_index wrap-around)
 	 */
 	result = libcthreads_queue_try_pop(
 	          queue,
@@ -1117,6 +1415,38 @@ int cthreads_test_queue_try_pop(
 	CTHREADS_TEST_ASSERT_IS_NOT_NULL(
 	 "value",
 	 value );
+
+	CTHREADS_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libcthreads_queue_try_pop(
+	          queue,
+	          &value,
+	          &error );
+
+	CTHREADS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	CTHREADS_TEST_ASSERT_IS_NOT_NULL(
+	 "value",
+	 value );
+
+	CTHREADS_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libcthreads_queue_push(
+	          queue,
+	          (intptr_t *) &queued_value1,
+	          &error );
+
+	CTHREADS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
 
 	CTHREADS_TEST_ASSERT_IS_NULL(
 	 "error",
@@ -1501,6 +1831,36 @@ int cthreads_test_queue_pop(
 		libcerror_error_free(
 		 &error );
 	}
+	/* Drain remaining values so libcthreads_queue_pop waits on empty_condition
+	 */
+	result = libcthreads_queue_pop(
+	          queue,
+	          &value,
+	          &error );
+
+	CTHREADS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	CTHREADS_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libcthreads_queue_pop(
+	          queue,
+	          &value,
+	          &error );
+
+	CTHREADS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	CTHREADS_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
 	/* Test libcthreads_queue_pop with pthread_cond_wait failing in libcthreads_condition_wait
 	 */
 	cthreads_test_pthread_cond_wait_attempts_before_fail = 0;
@@ -1527,21 +1887,6 @@ int cthreads_test_queue_pop(
 
 		libcerror_error_free(
 		 &error );
-
-		/* Manually reset the empty condition otherwise the next call to libcthreads_queue_pop will stall.
-		 */
-		result = libcthreads_condition_signal(
-		          ( (libcthreads_internal_queue_t *) queue )->empty_condition,
-		          &error );
-
-		CTHREADS_TEST_ASSERT_EQUAL_INT(
-		 "result",
-		 result,
-		 1 );
-
-		CTHREADS_TEST_ASSERT_IS_NULL(
-		 "error",
-		 error );
 	}
 	/* Re-add the popped value
 	 */
@@ -1698,7 +2043,7 @@ int cthreads_test_queue_try_push(
 	 */
 	result = libcthreads_queue_initialize(
 	          &queue,
-	          10,
+	          2,
 	          &error );
 
 	CTHREADS_TEST_ASSERT_EQUAL_INT(
@@ -1728,7 +2073,7 @@ int cthreads_test_queue_try_push(
 	 "error",
 	 error );
 
-	/* Test regular cases
+	/* Test regular cases (second push exercises push_index wrap-around)
 	 */
 	result = libcthreads_queue_try_push(
 	          queue,
@@ -1759,6 +2104,38 @@ int cthreads_test_queue_try_push(
 	 "result",
 	 result,
 	 0 );
+
+	CTHREADS_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libcthreads_queue_free(
+	          &queue,
+	          NULL,
+	          &error );
+
+	CTHREADS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	CTHREADS_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libcthreads_queue_initialize(
+	          &queue,
+	          10,
+	          &error );
+
+	CTHREADS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	CTHREADS_TEST_ASSERT_IS_NOT_NULL(
+	 "queue",
+	 queue );
 
 	CTHREADS_TEST_ASSERT_IS_NULL(
 	 "error",
@@ -2126,12 +2503,16 @@ int cthreads_test_queue_push(
 	}
 	/* Test libcthreads_queue_push with pthread_cond_wait failing in libcthreads_condition_wait
 	 */
+	( (libcthreads_internal_queue_t *) queue )->number_of_values = ( (libcthreads_internal_queue_t *) queue )->allocated_number_of_values;
+
 	cthreads_test_pthread_cond_wait_attempts_before_fail = 0;
 
 	result = libcthreads_queue_push(
 	          queue,
 	          (intptr_t *) &queued_value2,
 	          &error );
+
+	( (libcthreads_internal_queue_t *) queue )->number_of_values = 2;
 
 	if( cthreads_test_pthread_cond_wait_attempts_before_fail != -1 )
 	{
@@ -2264,11 +2645,150 @@ int cthreads_test_queue_push_sorted(
 {
 	libcerror_error_t *error   = NULL;
 	libcthreads_queue_t *queue = NULL;
+	intptr_t *value            = NULL;
 	intptr_t **values_array    = NULL;
 	int queued_value1          = 1;
 	int queued_value2          = 2;
 	int queued_value3          = 3;
 	int result                 = 0;
+
+	/* Test circular buffer wrap-around during sorted insertion
+	 */
+	result = libcthreads_queue_initialize(
+	          &queue,
+	          3,
+	          &error );
+
+	CTHREADS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	CTHREADS_TEST_ASSERT_IS_NOT_NULL(
+	 "queue",
+	 queue );
+
+	CTHREADS_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libcthreads_queue_push(
+	          queue,
+	          (intptr_t *) &queued_value1,
+	          &error );
+
+	CTHREADS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	CTHREADS_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libcthreads_queue_push(
+	          queue,
+	          (intptr_t *) &queued_value1,
+	          &error );
+
+	CTHREADS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	CTHREADS_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libcthreads_queue_pop(
+	          queue,
+	          &value,
+	          &error );
+
+	CTHREADS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	CTHREADS_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libcthreads_queue_pop(
+	          queue,
+	          &value,
+	          &error );
+
+	CTHREADS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	CTHREADS_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libcthreads_queue_push_sorted(
+	          queue,
+	          (intptr_t *) &queued_value2,
+	          (int (*)(intptr_t *, intptr_t *, libcerror_error_t **)) &cthreads_test_queue_value_compare_function,
+	          0,
+	          &error );
+
+	CTHREADS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	CTHREADS_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libcthreads_queue_push_sorted(
+	          queue,
+	          (intptr_t *) &queued_value1,
+	          (int (*)(intptr_t *, intptr_t *, libcerror_error_t **)) &cthreads_test_queue_value_compare_function,
+	          0,
+	          &error );
+
+	CTHREADS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	CTHREADS_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libcthreads_queue_push_sorted(
+	          queue,
+	          (intptr_t *) &queued_value3,
+	          (int (*)(intptr_t *, intptr_t *, libcerror_error_t **)) &cthreads_test_queue_value_compare_function,
+	          0,
+	          &error );
+
+	CTHREADS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	CTHREADS_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libcthreads_queue_free(
+	          &queue,
+	          NULL,
+	          &error );
+
+	CTHREADS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	CTHREADS_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
 
 	/* Initialize test
 	 */
@@ -2461,6 +2981,44 @@ int cthreads_test_queue_push_sorted(
 	libcerror_error_free(
 	 &error );
 
+	result = libcthreads_queue_push_sorted(
+	          queue,
+	          (intptr_t *) &queued_value2,
+	          (int (*)(intptr_t *, intptr_t *, libcerror_error_t **)) &cthreads_test_queue_error_value_compare_function,
+	          0,
+	          &error );
+
+	CTHREADS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	CTHREADS_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libcthreads_queue_push_sorted(
+	          queue,
+	          (intptr_t *) &queued_value2,
+	          (int (*)(intptr_t *, intptr_t *, libcerror_error_t **)) &cthreads_test_queue_unsupported_value_compare_function,
+	          0,
+	          &error );
+
+	CTHREADS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	CTHREADS_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
 #if defined( HAVE_CTHREADS_TEST_FUNCTION_HOOK )
 
 	/* Test libcthreads_queue_push_sorted with pthread_mutex_lock failing in libcthreads_mutex_grab
@@ -2494,6 +3052,8 @@ int cthreads_test_queue_push_sorted(
 	}
 	/* Test libcthreads_queue_push_sorted with pthread_cond_wait failing in libcthreads_condition_wait
 	 */
+	( (libcthreads_internal_queue_t *) queue )->number_of_values = ( (libcthreads_internal_queue_t *) queue )->allocated_number_of_values;
+
 	cthreads_test_pthread_cond_wait_attempts_before_fail = 0;
 
 	result = libcthreads_queue_push_sorted(
@@ -2502,6 +3062,8 @@ int cthreads_test_queue_push_sorted(
 	          (int (*)(intptr_t *, intptr_t *, libcerror_error_t **)) &cthreads_test_queue_value_compare_function,
 	          0,
 	          &error );
+
+	( (libcthreads_internal_queue_t *) queue )->number_of_values = 3;
 
 	if( cthreads_test_pthread_cond_wait_attempts_before_fail != -1 )
 	{

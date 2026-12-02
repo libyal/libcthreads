@@ -121,7 +121,7 @@ int libcthreads_lock_initialize(
 			libcerror_error_set(
 			 error,
 			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-			 LIBCERROR_RUNTIME_ERROR_FINALIZE_FAILED,
+			 LIBCERROR_RUNTIME_ERROR_INITIALIZE_FAILED,
 			 "%s: unable to initialize mutex with error: Insufficient resources.",
 			 function );
 
@@ -132,13 +132,14 @@ int libcthreads_lock_initialize(
 			 error,
 			 pthread_result,
 			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-			 LIBCERROR_RUNTIME_ERROR_FINALIZE_FAILED,
+			 LIBCERROR_RUNTIME_ERROR_INITIALIZE_FAILED,
 			 "%s: unable to initialize mutex.",
 			 function );
 
 			goto on_error;
 	}
-#endif
+#endif /* defined( WINAPI ) */
+
 	*lock = (libcthreads_lock_t *) internal_lock;
 
 	return( 1 );
@@ -230,7 +231,8 @@ int libcthreads_lock_free(
 				result = -1;
 				break;
 		}
-#endif
+#endif /* defined( WINAPI ) */
+
 		memory_free(
 		 internal_lock );
 	}
@@ -281,7 +283,7 @@ int libcthreads_lock_grab(
 			libcerror_error_set(
 			 error,
 			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-			 LIBCERROR_RUNTIME_ERROR_FINALIZE_FAILED,
+			 LIBCERROR_RUNTIME_ERROR_SET_FAILED,
 			 "%s: unable to lock mutex with error: Maximum number of locks exceeded.",
 			 function );
 
@@ -291,7 +293,7 @@ int libcthreads_lock_grab(
 			libcerror_error_set(
 			 error,
 			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-			 LIBCERROR_RUNTIME_ERROR_FINALIZE_FAILED,
+			 LIBCERROR_RUNTIME_ERROR_SET_FAILED,
 			 "%s: unable to lock mutex with error: Deadlock condition detected.",
 			 function );
 
@@ -302,13 +304,14 @@ int libcthreads_lock_grab(
 			 error,
 			 pthread_result,
 			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-			 LIBCERROR_RUNTIME_ERROR_FINALIZE_FAILED,
+			 LIBCERROR_RUNTIME_ERROR_SET_FAILED,
 			 "%s: unable to lock mutex.",
 			 function );
 
 			return( -1 );
 	}
-#endif
+#endif /* defined( WINAPI ) */
+
 	return( 1 );
 }
 
@@ -356,7 +359,7 @@ int libcthreads_lock_release(
 			libcerror_error_set(
 			 error,
 			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-			 LIBCERROR_RUNTIME_ERROR_FINALIZE_FAILED,
+			 LIBCERROR_RUNTIME_ERROR_SET_FAILED,
 			 "%s: unable to unlock mutex with error: Maximum number of locks exceeded.",
 			 function );
 
@@ -366,7 +369,7 @@ int libcthreads_lock_release(
 			libcerror_error_set(
 			 error,
 			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-			 LIBCERROR_RUNTIME_ERROR_FINALIZE_FAILED,
+			 LIBCERROR_RUNTIME_ERROR_SET_FAILED,
 			 "%s: unable to unlock mutex with error: Deadlock condition detected.",
 			 function );
 
@@ -377,13 +380,14 @@ int libcthreads_lock_release(
 			 error,
 			 pthread_result,
 			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-			 LIBCERROR_RUNTIME_ERROR_FINALIZE_FAILED,
+			 LIBCERROR_RUNTIME_ERROR_SET_FAILED,
 			 "%s: unable to unlock mutex.",
 			 function );
 
 			return( -1 );
 	}
-#endif
+#endif /* defined( WINAPI ) */
+
 	return( 1 );
 }
 

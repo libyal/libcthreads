@@ -44,10 +44,12 @@
 
 #if defined( WINAPI ) && ( WINVER >= 0x0602 )
 
+/* Start function helper function for WINAPI
+ */
 void CALLBACK libcthreads_thread_pool_callback_function_helper(
-               TP_CALLBACK_INSTANCE *callback_instance,
+               TP_CALLBACK_INSTANCE *callback_instance LIBCTHREADS_ATTRIBUTE_UNUSED,
                void *arguments,
-               TP_WORK *thread_pool_work )
+               TP_WORK *thread_pool_work LIBCTHREADS_ATTRIBUTE_UNUSED )
 {
 	libcerror_error_t *error                                 = NULL;
 	libcthreads_internal_thread_pool_t *internal_thread_pool = NULL;
@@ -490,7 +492,8 @@ int libcthreads_thread_pool_create(
 	}
 	internal_thread_pool->allocated_number_of_values = maximum_number_of_values;
 
-	/* The callback must be set before the callback function helper threads are created */
+	/* The callback must be set before the callback function helper threads are created
+	 */
 	internal_thread_pool->callback_function           = callback_function;
 	internal_thread_pool->callback_function_arguments = callback_function_arguments;
 
@@ -696,10 +699,10 @@ int libcthreads_thread_pool_create(
 	{
 		thread_handle = CreateThread(
 		                 security_attributes,
-		                 0, /* stack size */
+		                 0,
 		                 &libcthreads_thread_pool_callback_function_helper,
 		                 (void *) internal_thread_pool,
-		                 0, /* creation flags */
+		                 0,
 		                 &( internal_thread_pool->thread_identifiers_array[ thread_index ] ) );
 
 		if( thread_handle == NULL )
@@ -787,7 +790,7 @@ int libcthreads_thread_pool_create(
 				libcerror_error_set(
 				 error,
 				 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-				 LIBCERROR_RUNTIME_ERROR_FINALIZE_FAILED,
+				 LIBCERROR_RUNTIME_ERROR_INITIALIZE_FAILED,
 				 "%s: unable to create thread: %d with error: Insufficient resources.",
 				 function,
 				 thread_index );
@@ -799,7 +802,7 @@ int libcthreads_thread_pool_create(
 				 error,
 				 pthread_result,
 				 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-				 LIBCERROR_RUNTIME_ERROR_FINALIZE_FAILED,
+				 LIBCERROR_RUNTIME_ERROR_INITIALIZE_FAILED,
 				 "%s: unable to create thread: %d.",
 				 function,
 				 thread_index );
@@ -840,13 +843,30 @@ on_error:
 		}
 		if( internal_thread_pool->thread_handles_array != NULL )
 		{
-			while( thread_index >= 0 )
+			if( thread_index > 0 )
 			{
-				WaitForSingleObject(
-				 internal_thread_pool->thread_handles_array[ thread_index ],
-				 INFINITE );
+				if( libcthreads_mutex_grab(
+				     internal_thread_pool->condition_mutex,
+				     NULL ) == 1 )
+				{
+					internal_thread_pool->status = LIBCTHREADS_STATUS_EXIT;
 
-				thread_index--;
+					libcthreads_condition_broadcast(
+					 internal_thread_pool->empty_condition,
+					 NULL );
+
+					libcthreads_mutex_release(
+					 internal_thread_pool->condition_mutex,
+					 NULL );
+				}
+				while( thread_index > 0 )
+				{
+					thread_index--;
+
+					WaitForSingleObject(
+					 internal_thread_pool->thread_handles_array[ thread_index ],
+					 INFINITE );
+				}
 			}
 			memory_free(
 			 internal_thread_pool->thread_handles_array );
@@ -854,20 +874,38 @@ on_error:
 #elif defined( HAVE_PTHREAD_H )
 		if( internal_thread_pool->threads_array != NULL )
 		{
-			while( thread_index >= 0 )
+			if( thread_index > 0 )
 			{
-				pthread_join(
-				 internal_thread_pool->threads_array[ thread_index ],
-				 (void **) &thread_return_value );
-
-				if( thread_return_value != NULL )
+				if( libcthreads_mutex_grab(
+				     internal_thread_pool->condition_mutex,
+				     NULL ) == 1 )
 				{
-					memory_free(
-					 thread_return_value );
+					internal_thread_pool->status = LIBCTHREADS_STATUS_EXIT;
 
-					thread_return_value = NULL;
+					libcthreads_condition_broadcast(
+					 internal_thread_pool->empty_condition,
+					 NULL );
+
+					libcthreads_mutex_release(
+					 internal_thread_pool->condition_mutex,
+					 NULL );
 				}
-				thread_index--;
+				while( thread_index > 0 )
+				{
+					thread_index--;
+
+					pthread_join(
+					 internal_thread_pool->threads_array[ thread_index ],
+					 (void **) &thread_return_value );
+
+					if( thread_return_value != NULL )
+					{
+						memory_free(
+						 thread_return_value );
+
+						thread_return_value = NULL;
+					}
+				}
 			}
 			memory_free(
 			 internal_thread_pool->threads_array );
@@ -932,6 +970,17 @@ int libcthreads_internal_thread_pool_pop(
 		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
 		 LIBCERROR_RUNTIME_ERROR_VALUE_MISSING,
 		 "%s: invalid thread pool - missing values array.",
+		 function );
+
+		return( -1 );
+	}
+	if( value == NULL )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
+		 LIBCERROR_ARGUMENT_ERROR_INVALID_VALUE,
+		 "%s: invalid value.",
 		 function );
 
 		return( -1 );
@@ -1226,7 +1275,7 @@ int libcthreads_thread_pool_push_sorted(
 		 error,
 		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
 		 LIBCERROR_RUNTIME_ERROR_VALUE_MISSING,
-		 "%s: invalid queue - missing values array.",
+		 "%s: invalid thread pool - missing values array.",
 		 function );
 
 		return( -1 );
@@ -1413,28 +1462,30 @@ int libcthreads_thread_pool_push_sorted(
 		return( -1 );
 	}
 #if defined( WINAPI ) && ( WINVER >= 0x0602 )
-	thread_pool_work = CreateThreadpoolWork(
-	                    &libcthreads_thread_pool_callback_function_helper,
-	                    (void *) internal_thread_pool,
-	                    &( internal_thread_pool->callback_environment ) );
-
-	if( thread_pool_work == NULL )
+	if( result != 0 )
 	{
-		error_code = GetLastError();
+		thread_pool_work = CreateThreadpoolWork(
+		                    &libcthreads_thread_pool_callback_function_helper,
+		                    (void *) internal_thread_pool,
+		                    &( internal_thread_pool->callback_environment ) );
 
-		libcerror_system_set_error(
-		 error,
-		 error_code,
-		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-		 LIBCERROR_RUNTIME_ERROR_INITIALIZE_FAILED,
-		 "%s: unable to create thread pool work.",
-		 function );
+		if( thread_pool_work == NULL )
+		{
+			error_code = GetLastError();
 
-		return( -1 );
+			libcerror_system_set_error(
+			 error,
+			 error_code,
+			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+			 LIBCERROR_RUNTIME_ERROR_INITIALIZE_FAILED,
+			 "%s: unable to create thread pool work.",
+			 function );
+
+			return( -1 );
+		}
+		SubmitThreadpoolWork(
+		 thread_pool_work );
 	}
-	SubmitThreadpoolWork(
-	 thread_pool_work );
-
 #endif /* defined( WINAPI ) && ( WINVER >= 0x0602 ) */
 
 	return( result );
@@ -1628,7 +1679,7 @@ int libcthreads_thread_pool_join(
 		{
 			libcerror_system_set_error(
 			 error,
-			 result,
+			 pthread_result,
 			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
 			 LIBCERROR_RUNTIME_ERROR_FINALIZE_FAILED,
 			 "%s: unable to join thread: %d.",
@@ -1662,6 +1713,7 @@ int libcthreads_thread_pool_join(
 		}
 	}
 #endif /* defined( WINAPI ) && ( WINVER >= 0x0602 ) */
+
 	if( libcthreads_condition_free(
 	     &( internal_thread_pool->full_condition ),
 	     error ) != 1 )

@@ -97,7 +97,8 @@ int libcthreads_thread_attributes_initialize(
 
 		return( -1 );
 	}
-/* TODO */
+	/* TODO
+	 */
 	*thread_attributes = (libcthreads_thread_attributes_t *) internal_thread_attributes;
 
 	return( 1 );
@@ -138,7 +139,8 @@ int libcthreads_thread_attributes_free(
 		internal_thread_attributes = (libcthreads_internal_thread_attributes_t *) *thread_attributes;
 		*thread_attributes         = NULL;
 
-/* TODO */
+		/* TODO
+		 */
 		memory_free(
 		 internal_thread_attributes );
 	}

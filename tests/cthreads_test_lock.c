@@ -23,16 +23,24 @@
 #include <file_stream.h>
 #include <types.h>
 
-#if defined( HAVE_STDLIB_H ) || defined( WINAPI )
-#include <stdlib.h>
+#if defined( HAVE_GNU_DL_DLSYM ) && defined( __GNUC__ )
+#if !defined( __USE_GNU )
+#define __USE_GNU
+#define CTHREADS_TEST_DEFINITION_GNU
 #endif
+
+#include <dlfcn.h>
+
+#if defined( CTHREADS_TEST_DEFINITION_GNU )
+#undef __USE_GNU
+#undef CTHREADS_TEST_DEFINITION_GNU
+#endif
+#endif /* defined( HAVE_GNU_DL_DLSYM ) && defined( __GNUC__ ) */
 
 #include <errno.h>
 
-#if defined( HAVE_GNU_DL_DLSYM ) && defined( __GNUC__ )
-#define __USE_GNU
-#include <dlfcn.h>
-#undef __USE_GNU
+#if defined( HAVE_STDLIB_H ) || defined( WINAPI )
+#include <stdlib.h>
 #endif
 
 #if defined( HAVE_GNU_DL_DLSYM ) && defined( __GNUC__ ) && !defined( __clang__ ) && !defined( __CYGWIN__ )
@@ -240,8 +248,8 @@ int cthreads_test_lock_callback_function1(
 	cthreads_test_locked_value += 19;
 
 	result = libcthreads_lock_release(
-		  cthreads_test_lock,
-		  &error );
+	          cthreads_test_lock,
+	          &error );
 
 	if( result != 1 )
 	{
@@ -299,8 +307,8 @@ int cthreads_test_lock_callback_function2(
 	cthreads_test_locked_value += 38;
 
 	result = libcthreads_lock_release(
-		  cthreads_test_lock,
-		  &error );
+	          cthreads_test_lock,
+	          &error );
 
 	if( result != 1 )
 	{
@@ -906,8 +914,8 @@ int cthreads_test_lock_grab(
 	/* Test release
 	 */
 	result = libcthreads_lock_release(
-		  cthreads_test_lock,
-		  &error );
+	          cthreads_test_lock,
+	          &error );
 
 	CTHREADS_TEST_ASSERT_EQUAL_INT(
 	 "result",

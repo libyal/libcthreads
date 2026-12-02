@@ -23,16 +23,24 @@
 #include <file_stream.h>
 #include <types.h>
 
-#if defined( HAVE_STDLIB_H ) || defined( WINAPI )
-#include <stdlib.h>
+#if defined( HAVE_GNU_DL_DLSYM ) && defined( __GNUC__ )
+#if !defined( __USE_GNU )
+#define __USE_GNU
+#define CTHREADS_TEST_DEFINITION_GNU
 #endif
+
+#include <dlfcn.h>
+
+#if defined( CTHREADS_TEST_DEFINITION_GNU )
+#undef __USE_GNU
+#undef CTHREADS_TEST_DEFINITION_GNU
+#endif
+#endif /* defined( HAVE_GNU_DL_DLSYM ) && defined( __GNUC__ ) */
 
 #include <errno.h>
 
-#if defined( HAVE_GNU_DL_DLSYM ) && defined( __GNUC__ )
-#define __USE_GNU
-#include <dlfcn.h>
-#undef __USE_GNU
+#if defined( HAVE_STDLIB_H ) || defined( WINAPI )
+#include <stdlib.h>
 #endif
 
 #if defined( HAVE_GNU_DL_DLSYM ) && defined( __GNUC__ ) && !defined( __clang__ ) && !defined( __CYGWIN__ )
@@ -183,6 +191,11 @@ int pthread_rwlock_wrlock(
 		cthreads_test_real_pthread_rwlock_wrlock = dlsym(
 		                                            RTLD_NEXT,
 		                                            "pthread_rwlock_wrlock" );
+
+		if( cthreads_test_real_pthread_rwlock_wrlock == NULL )
+		{
+			return( EBUSY );
+		}
 	}
 	if( cthreads_test_pthread_rwlock_wrlock_attempts_before_fail == 0 )
 	{
@@ -280,8 +293,8 @@ int cthreads_test_read_write_lock_grab_for_read_callback_function1(
 		goto on_error;
 	}
 	result = libcthreads_read_write_lock_release_for_read(
-		  cthreads_test_read_write_lock,
-		  &error );
+	          cthreads_test_read_write_lock,
+	          &error );
 
 	if( result != 1 )
 	{
@@ -337,8 +350,8 @@ int cthreads_test_read_write_lock_grab_for_read_callback_function2(
 		goto on_error;
 	}
 	result = libcthreads_read_write_lock_release_for_read(
-		  cthreads_test_read_write_lock,
-		  &error );
+	          cthreads_test_read_write_lock,
+	          &error );
 
 	if( result != 1 )
 	{
@@ -396,8 +409,8 @@ int cthreads_test_read_write_lock_grab_for_write_callback_function1(
 	cthreads_test_locked_value += 19;
 
 	result = libcthreads_read_write_lock_release_for_write(
-		  cthreads_test_read_write_lock,
-		  &error );
+	          cthreads_test_read_write_lock,
+	          &error );
 
 	if( result != 1 )
 	{
@@ -455,8 +468,8 @@ int cthreads_test_read_write_lock_grab_for_write_callback_function2(
 	cthreads_test_locked_value += 38;
 
 	result = libcthreads_read_write_lock_release_for_write(
-		  cthreads_test_read_write_lock,
-		  &error );
+	          cthreads_test_read_write_lock,
+	          &error );
 
 	if( result != 1 )
 	{
@@ -1061,8 +1074,8 @@ int cthreads_test_read_write_lock_grab_for_read(
 	/* Test release
 	 */
 	result = libcthreads_read_write_lock_release_for_read(
-		  cthreads_test_read_write_lock,
-		  &error );
+	          cthreads_test_read_write_lock,
+	          &error );
 
 	CTHREADS_TEST_ASSERT_EQUAL_INT(
 	 "result",
@@ -1335,8 +1348,8 @@ int cthreads_test_read_write_lock_grab_for_write(
 	/* Test release
 	 */
 	result = libcthreads_read_write_lock_release_for_write(
-		  cthreads_test_read_write_lock,
-		  &error );
+	          cthreads_test_read_write_lock,
+	          &error );
 
 	CTHREADS_TEST_ASSERT_EQUAL_INT(
 	 "result",
@@ -1606,7 +1619,7 @@ int cthreads_test_read_write_lock_release_for_read(
 		libcerror_error_free(
 		 &error );
 	}
-#endif /* defined( HAVE_CTHREADS_TEST_FUNCTION_HOOK) && defined( HAVE_PTHREAD_RWLOCK_UNLOCK_HOOK ) */
+#endif /* defined( HAVE_CTHREADS_TEST_FUNCTION_HOOK ) && defined( HAVE_PTHREAD_RWLOCK_UNLOCK_HOOK ) */
 
 	/* Clean up
 	 */

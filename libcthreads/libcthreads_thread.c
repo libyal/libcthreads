@@ -209,10 +209,10 @@ int libcthreads_thread_create(
 	}
 	thread_handle = CreateThread(
 	                 security_attributes,
-	                 0, /* stack size */
+	                 0,
 	                 &libcthreads_thread_callback_function_helper,
 	                 (void *) internal_thread,
-	                 0, /* creation flags */
+	                 0,
 	                 &( internal_thread->thread_identifier ) );
 
 	if( thread_handle == NULL )
@@ -251,7 +251,7 @@ int libcthreads_thread_create(
 			libcerror_error_set(
 			 error,
 			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-			 LIBCERROR_RUNTIME_ERROR_FINALIZE_FAILED,
+			 LIBCERROR_RUNTIME_ERROR_INITIALIZE_FAILED,
 			 "%s: unable to create thread with error: Insufficient resources.",
 			 function );
 
@@ -262,7 +262,7 @@ int libcthreads_thread_create(
 			 error,
 			 pthread_result,
 			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-			 LIBCERROR_RUNTIME_ERROR_FINALIZE_FAILED,
+			 LIBCERROR_RUNTIME_ERROR_INITIALIZE_FAILED,
 			 "%s: unable to create thread.",
 			 function );
 

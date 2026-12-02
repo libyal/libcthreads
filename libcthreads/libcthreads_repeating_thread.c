@@ -54,10 +54,10 @@ DWORD WINAPI libcthreads_repeating_thread_callback_function_helper(
 {
 	libcthreads_internal_repeating_thread_t *internal_repeating_thread = NULL;
 	DWORD result                                                       = 1;
+	uint8_t status                                                     = 0;
 	int callback_function_result                                       = 0;
 	int number_of_tasks                                                = 0;
 	int task_index                                                     = 0;
-	uint8_t status                                                     = 0;
 
 	if( arguments != NULL )
 	{
@@ -131,10 +131,10 @@ void *libcthreads_repeating_thread_callback_function_helper(
 {
 	libcthreads_internal_repeating_thread_t *internal_repeating_thread = NULL;
 	int *result                                                        = NULL;
+	uint8_t status                                                     = 0;
 	int callback_function_result                                       = 0;
 	int number_of_tasks                                                = 0;
 	int task_index                                                     = 0;
-	uint8_t status                                                     = 0;
 
 	if( arguments != NULL )
 	{
@@ -330,10 +330,10 @@ int libcthreads_repeating_thread_create(
 	}
 	internal_repeating_thread->thread_handle = CreateThread(
 	                                            security_attributes,
-	                                            0, /* stack size */
+	                                            0,
 	                                            &libcthreads_repeating_thread_callback_function_helper,
 	                                            (void *) internal_repeating_thread,
-	                                            0, /* creation flags */
+	                                            0,
 	                                            &( internal_repeating_thread->thread_identifier ) );
 
 	if( internal_repeating_thread->thread_handle == NULL )
@@ -370,7 +370,7 @@ int libcthreads_repeating_thread_create(
 			libcerror_error_set(
 			 error,
 			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-			 LIBCERROR_RUNTIME_ERROR_FINALIZE_FAILED,
+			 LIBCERROR_RUNTIME_ERROR_INITIALIZE_FAILED,
 			 "%s: unable to create thread with error: Insufficient resources.",
 			 function );
 
@@ -381,7 +381,7 @@ int libcthreads_repeating_thread_create(
 			 error,
 			 pthread_result,
 			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-			 LIBCERROR_RUNTIME_ERROR_FINALIZE_FAILED,
+			 LIBCERROR_RUNTIME_ERROR_INITIALIZE_FAILED,
 			 "%s: unable to create thread.",
 			 function );
 
@@ -620,7 +620,7 @@ int libcthreads_repeating_thread_join(
 	{
 		libcerror_system_set_error(
 		 error,
-		 result,
+		 pthread_result,
 		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
 		 LIBCERROR_RUNTIME_ERROR_FINALIZE_FAILED,
 		 "%s: unable to join thread.",
@@ -643,7 +643,8 @@ int libcthreads_repeating_thread_join(
 
 		result = -1;
 	}
-	/* Note that thread_return_value is a pointer to internal_repeating_thread->callback_function_result */
+	/* Note that thread_return_value is a pointer to internal_repeating_thread->callback_function_result
+	 */
 
 #endif /* defined( WINAPI ) else defined( HAVE_PTHREAD_H ) */
 

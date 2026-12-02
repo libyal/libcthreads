@@ -19,8 +19,8 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-#if !defined( _LIBCTHREADS_THREAD_ATTRIBUTES_H )
-#define _LIBCTHREADS_THREAD_ATTRIBUTES_H
+#if !defined( _LIBCTHREADS_INTERNAL_THREAD_ATTRIBUTES_H )
+#define _LIBCTHREADS_INTERNAL_THREAD_ATTRIBUTES_H
 
 #include <common.h>
 #include <types.h>
@@ -74,5 +74,5 @@ int libcthreads_thread_attributes_free(
 }
 #endif
 
-#endif /* !defined( _LIBCTHREADS_THREAD_ATTRIBUTES_H ) */
+#endif /* !defined( _LIBCTHREADS_INTERNAL_THREAD_ATTRIBUTES_H ) */
 

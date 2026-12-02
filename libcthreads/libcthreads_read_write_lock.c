@@ -159,7 +159,7 @@ int libcthreads_read_write_lock_initialize(
 			libcerror_error_set(
 			 error,
 			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-			 LIBCERROR_RUNTIME_ERROR_FINALIZE_FAILED,
+			 LIBCERROR_RUNTIME_ERROR_INITIALIZE_FAILED,
 			 "%s: unable to initialize read/write lock with error: Insufficient resources.",
 			 function );
 
@@ -170,13 +170,14 @@ int libcthreads_read_write_lock_initialize(
 			 error,
 			 pthread_result,
 			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-			 LIBCERROR_RUNTIME_ERROR_FINALIZE_FAILED,
+			 LIBCERROR_RUNTIME_ERROR_INITIALIZE_FAILED,
 			 "%s: unable to initialize read/write lock.",
 			 function );
 
 			goto on_error;
 	}
-#endif
+#endif /* defined( WINAPI ) && ( WINVER >= 0x0600 ) */
+
 	*read_write_lock = (libcthreads_read_write_lock_t *) internal_read_write_lock;
 
 	return( 1 );
@@ -300,7 +301,8 @@ int libcthreads_read_write_lock_free(
 				result = -1;
 				break;
 		}
-#endif
+#endif /* defined( WINAPI ) && ( WINVER >= 0x0400 ) && ( WINVER < 0x0600 ) */
+
 		memory_free(
 		 internal_read_write_lock );
 	}
@@ -402,7 +404,7 @@ int libcthreads_read_write_lock_grab_for_read(
 			libcerror_error_set(
 			 error,
 			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-			 LIBCERROR_RUNTIME_ERROR_FINALIZE_FAILED,
+			 LIBCERROR_RUNTIME_ERROR_SET_FAILED,
 			 "%s: unable to lock read/write lock for read with error: Maximum number of locks exceeded.",
 			 function );
 
@@ -412,7 +414,7 @@ int libcthreads_read_write_lock_grab_for_read(
 			libcerror_error_set(
 			 error,
 			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-			 LIBCERROR_RUNTIME_ERROR_FINALIZE_FAILED,
+			 LIBCERROR_RUNTIME_ERROR_SET_FAILED,
 			 "%s: unable to lock read/write lock for read with error: Deadlock condition detected.",
 			 function );
 
@@ -423,13 +425,14 @@ int libcthreads_read_write_lock_grab_for_read(
 			 error,
 			 pthread_result,
 			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-			 LIBCERROR_RUNTIME_ERROR_FINALIZE_FAILED,
+			 LIBCERROR_RUNTIME_ERROR_SET_FAILED,
 			 "%s: unable to lock read/write lock for read.",
 			 function );
 
 			return( -1 );
 	}
-#endif
+#endif /* defined( WINAPI ) && ( WINVER >= 0x0600 ) */
+
 	return( 1 );
 }
 
@@ -510,7 +513,7 @@ int libcthreads_read_write_lock_grab_for_write(
 			libcerror_error_set(
 			 error,
 			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-			 LIBCERROR_RUNTIME_ERROR_FINALIZE_FAILED,
+			 LIBCERROR_RUNTIME_ERROR_SET_FAILED,
 			 "%s: unable to lock read/write lock for write with error: Deadlock condition detected.",
 			 function );
 
@@ -521,13 +524,14 @@ int libcthreads_read_write_lock_grab_for_write(
 			 error,
 			 pthread_result,
 			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-			 LIBCERROR_RUNTIME_ERROR_FINALIZE_FAILED,
+			 LIBCERROR_RUNTIME_ERROR_SET_FAILED,
 			 "%s: unable to lock read/write lock for write.",
 			 function );
 
 			return( -1 );
 	}
-#endif
+#endif /* defined( WINAPI ) && ( WINVER >= 0x0600 ) */
+
 	return( 1 );
 }
 
@@ -623,7 +627,8 @@ int libcthreads_read_write_lock_release_for_read(
 
 		return( -1 );
 	}
-#endif
+#endif /* defined( WINAPI ) && ( WINVER >= 0x0600 ) */
+
 	return( 1 );
 }
 
@@ -682,7 +687,8 @@ int libcthreads_read_write_lock_release_for_write(
 
 		return( -1 );
 	}
-#endif
+#endif /* defined( WINAPI ) && ( WINVER >= 0x0600 ) */
+
 	return( 1 );
 }
 

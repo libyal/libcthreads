@@ -23,16 +23,24 @@
 #include <file_stream.h>
 #include <types.h>
 
-#if defined( HAVE_STDLIB_H ) || defined( WINAPI )
-#include <stdlib.h>
+#if defined( HAVE_GNU_DL_DLSYM ) && defined( __GNUC__ )
+#if !defined( __USE_GNU )
+#define __USE_GNU
+#define CTHREADS_TEST_DEFINITION_GNU
 #endif
+
+#include <dlfcn.h>
+
+#if defined( CTHREADS_TEST_DEFINITION_GNU )
+#undef __USE_GNU
+#undef CTHREADS_TEST_DEFINITION_GNU
+#endif
+#endif /* defined( HAVE_GNU_DL_DLSYM ) && defined( __GNUC__ ) */
 
 #include <errno.h>
 
-#if defined( HAVE_GNU_DL_DLSYM ) && defined( __GNUC__ )
-#define __USE_GNU
-#include <dlfcn.h>
-#undef __USE_GNU
+#if defined( HAVE_STDLIB_H ) || defined( WINAPI )
+#include <stdlib.h>
 #endif
 
 #if defined( HAVE_GNU_DL_DLSYM ) && defined( __GNUC__ ) && !defined( __clang__ ) && !defined( __CYGWIN__ )
@@ -183,6 +191,11 @@ int pthread_mutex_trylock(
 		cthreads_test_real_pthread_mutex_trylock = dlsym(
 		                                            RTLD_NEXT,
 		                                            "pthread_mutex_trylock" );
+
+		if( cthreads_test_real_pthread_mutex_trylock == NULL )
+		{
+			return( EBUSY );
+		}
 	}
 	if( cthreads_test_pthread_mutex_trylock_attempts_before_fail == 0 )
 	{
@@ -274,8 +287,8 @@ int cthreads_test_mutex_callback_function1(
 	cthreads_test_mutexed_value += 19;
 
 	result = libcthreads_mutex_release(
-		  cthreads_test_mutex,
-		  &error );
+	          cthreads_test_mutex,
+	          &error );
 
 	if( result != 1 )
 	{
@@ -333,8 +346,8 @@ int cthreads_test_mutex_callback_function2(
 	cthreads_test_mutexed_value += 38;
 
 	result = libcthreads_mutex_release(
-		  cthreads_test_mutex,
-		  &error );
+	          cthreads_test_mutex,
+	          &error );
 
 	if( result != 1 )
 	{
@@ -940,8 +953,8 @@ int cthreads_test_mutex_grab(
 	/* Test release
 	 */
 	result = libcthreads_mutex_release(
-		  cthreads_test_mutex,
-		  &error );
+	          cthreads_test_mutex,
+	          &error );
 
 	CTHREADS_TEST_ASSERT_EQUAL_INT(
 	 "result",
@@ -1306,20 +1319,11 @@ int cthreads_test_mutex_try_grab(
 	libcerror_error_free(
 	 &error );
 
-#if defined( HAVE_CTHREADS_TEST_FUNCTION_HOOK )
-
-	/* Test libcthreads_mutex_grab with pthread_mutex_trylock failing
-	 */
-
-	/* TODO add tests */
-
-#endif /* defined( HAVE_CTHREADS_TEST_FUNCTION_HOOK ) */
-
 	/* Clean up
 	 */
 	result = libcthreads_mutex_release(
-		  mutex,
-		  &error );
+	          mutex,
+	          &error );
 
 	CTHREADS_TEST_ASSERT_EQUAL_INT(
 	 "result",
@@ -1329,6 +1333,7 @@ int cthreads_test_mutex_try_grab(
 	CTHREADS_TEST_ASSERT_IS_NULL(
 	 "error",
 	 error );
+
 	result = libcthreads_mutex_free(
 	          &mutex,
 	          &error );

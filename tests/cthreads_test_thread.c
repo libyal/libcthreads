@@ -23,20 +23,24 @@
 #include <file_stream.h>
 #include <types.h>
 
+#if defined( HAVE_GNU_DL_DLSYM ) && defined( __GNUC__ )
+#if !defined( __USE_GNU )
+#define __USE_GNU
+#define CTHREADS_TEST_DEFINITION_GNU
+#endif
+
+#include <dlfcn.h>
+
+#if defined( CTHREADS_TEST_DEFINITION_GNU )
+#undef __USE_GNU
+#undef CTHREADS_TEST_DEFINITION_GNU
+#endif
+#endif /* defined( HAVE_GNU_DL_DLSYM ) && defined( __GNUC__ ) */
+
 #include <errno.h>
 
 #if defined( HAVE_STDLIB_H ) || defined( WINAPI )
 #include <stdlib.h>
-#endif
-
-#if defined( HAVE_UNISTD_H )
-#include <unistd.h>
-#endif
-
-#if defined( HAVE_GNU_DL_DLSYM ) && defined( __GNUC__ )
-#define __USE_GNU
-#include <dlfcn.h>
-#undef __USE_GNU
 #endif
 
 #if defined( HAVE_GNU_DL_DLSYM ) && defined( __GNUC__ ) && !defined( __clang__ ) && !defined( __CYGWIN__ )
@@ -51,43 +55,43 @@
 
 #if defined( HAVE_CTHREADS_TEST_FUNCTION_HOOK )
 
-static int (*cthreads_test_real_pthread_thread_create)(pthread_t *, const pthread_attr_t *, void *(*)(void *), void *) = NULL;
-int cthreads_test_pthread_thread_create_attempts_before_fail                                                           = -1;
-int cthreads_test_real_pthread_thread_create_function_return_value                                                     = EBUSY;
+static int (*cthreads_test_real_pthread_create)(pthread_t *, const pthread_attr_t *, void *(*)(void *), void *) = NULL;
+int cthreads_test_pthread_create_attempts_before_fail                                                           = -1;
+int cthreads_test_pthread_create_fail_return_value                                                              = EBUSY;
 
-/* Custom pthread_thread_create for testing error cases
+/* Custom pthread_create for testing error cases
  * Returns 0 if successful or an error value otherwise
  */
-int pthread_thread_create(
+int pthread_create(
      pthread_t *thread,
      const pthread_attr_t *attr,
      void *(*start_routine)(void *),
-     void **arg )
+     void *arg )
 {
 	int result = 0;
 
-	if( cthreads_test_real_pthread_thread_create == NULL )
+	if( cthreads_test_real_pthread_create == NULL )
 	{
-		cthreads_test_real_pthread_thread_create = dlsym(
-		                                            RTLD_NEXT,
-		                                            "pthread_thread_create" );
+		cthreads_test_real_pthread_create = dlsym(
+		                                     RTLD_NEXT,
+		                                     "pthread_create" );
 
-		if( cthreads_test_real_pthread_thread_create == NULL )
+		if( cthreads_test_real_pthread_create == NULL )
 		{
 			return( EBUSY );
 		}
 	}
-	if( cthreads_test_pthread_thread_create_attempts_before_fail == 0 )
+	if( cthreads_test_pthread_create_attempts_before_fail == 0 )
 	{
-		cthreads_test_pthread_thread_create_attempts_before_fail = -1;
+		cthreads_test_pthread_create_attempts_before_fail = -1;
 
-		return( cthreads_test_real_pthread_thread_create_function_return_value );
+		return( cthreads_test_pthread_create_fail_return_value );
 	}
-	else if( cthreads_test_pthread_thread_create_attempts_before_fail > 0 )
+	else if( cthreads_test_pthread_create_attempts_before_fail > 0 )
 	{
-		cthreads_test_pthread_thread_create_attempts_before_fail--;
+		cthreads_test_pthread_create_attempts_before_fail--;
 	}
-	result = cthreads_test_real_pthread_thread_create(
+	result = cthreads_test_real_pthread_create(
 	          thread,
 	          attr,
 	          start_routine,
@@ -96,47 +100,47 @@ int pthread_thread_create(
 	return( result );
 }
 
-static int (*cthreads_test_real_pthread_thread_join)(pthread_t, void **) = NULL;
-int cthreads_test_pthread_thread_join_attempts_before_fail               = -1;
-int cthreads_test_real_pthread_thread_join_function_return_value         = EBUSY;
+static int (*cthreads_test_real_pthread_join)(pthread_t, void **) = NULL;
+int cthreads_test_pthread_join_attempts_before_fail               = -1;
+int cthreads_test_pthread_join_fail_return_value                  = EBUSY;
 
-/* Custom pthread_thread_join for testing error cases
+/* Custom pthread_join for testing error cases
  * Returns 0 if successful or an error value otherwise
  */
-int pthread_thread_join(
+int pthread_join(
      pthread_t thread,
      void **retval )
 {
 	int result = 0;
 
-	if( cthreads_test_real_pthread_thread_join == NULL )
+	if( cthreads_test_real_pthread_join == NULL )
 	{
-		cthreads_test_real_pthread_thread_join = dlsym(
-		                                          RTLD_NEXT,
-		                                          "pthread_thread_join" );
+		cthreads_test_real_pthread_join = dlsym(
+		                                   RTLD_NEXT,
+		                                   "pthread_join" );
 
-		if( cthreads_test_real_pthread_thread_join == NULL )
+		if( cthreads_test_real_pthread_join == NULL )
 		{
 			return( EBUSY );
 		}
 	}
-	if( cthreads_test_pthread_thread_join_attempts_before_fail == 0 )
+	if( cthreads_test_pthread_join_attempts_before_fail == 0 )
 	{
 		/* Join the thread otherwise it can enter a nondeterministic state
 		 */
-		cthreads_test_real_pthread_thread_join(
+		cthreads_test_real_pthread_join(
 		 thread,
 		 retval );
 
-		cthreads_test_pthread_thread_join_attempts_before_fail = -1;
+		cthreads_test_pthread_join_attempts_before_fail = -1;
 
-		return( cthreads_test_real_pthread_thread_join_function_return_value );
+		return( cthreads_test_pthread_join_fail_return_value );
 	}
-	else if( cthreads_test_pthread_thread_join_attempts_before_fail > 0 )
+	else if( cthreads_test_pthread_join_attempts_before_fail > 0 )
 	{
-		cthreads_test_pthread_thread_join_attempts_before_fail--;
+		cthreads_test_pthread_join_attempts_before_fail--;
 	}
-	result = cthreads_test_real_pthread_thread_join(
+	result = cthreads_test_real_pthread_join(
 	          thread,
 	          retval );
 
@@ -173,9 +177,13 @@ int cthreads_test_thread_error_callback_function(
 int cthreads_test_thread_create(
      void )
 {
-	libcerror_error_t *error     = NULL;
-	libcthreads_thread_t *thread = NULL;
-	int result                   = 0;
+	libcerror_error_t *error                           = NULL;
+	libcthreads_thread_t *thread                       = NULL;
+	int result                                         = 0;
+
+#if defined( HAVE_CTHREADS_TEST_FUNCTION_HOOK )
+	libcthreads_thread_attributes_t *thread_attributes = NULL;
+#endif
 
 	/* Test regular cases
 	 */
@@ -373,21 +381,38 @@ int cthreads_test_thread_create(
 
 #if defined( HAVE_CTHREADS_TEST_FUNCTION_HOOK )
 
-	/* Test libcthreads_thread_create with pthread_thread_create returning EAGAIN
+	result = libcthreads_thread_attributes_initialize(
+	          &thread_attributes,
+	          &error );
+
+	CTHREADS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	CTHREADS_TEST_ASSERT_IS_NOT_NULL(
+	 "thread_attributes",
+	 thread_attributes );
+
+	CTHREADS_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test libcthreads_thread_create with pthread_create returning EAGAIN
 	 */
-	cthreads_test_pthread_thread_create_attempts_before_fail       = 0;
-	cthreads_test_real_pthread_thread_create_function_return_value = EAGAIN;
+	cthreads_test_pthread_create_attempts_before_fail = 0;
+	cthreads_test_pthread_create_fail_return_value    = EAGAIN;
 
 	result = libcthreads_thread_create(
 	          &thread,
-	          NULL,
+	          thread_attributes,
 	          &cthreads_test_thread_callback_function,
 	          NULL,
 	          &error );
 
-	if( cthreads_test_pthread_thread_create_attempts_before_fail != -1 )
+	if( cthreads_test_pthread_create_attempts_before_fail != -1 )
 	{
-		cthreads_test_pthread_thread_create_attempts_before_fail = -1;
+		cthreads_test_pthread_create_attempts_before_fail = -1;
 
 		if( thread != NULL )
 		{
@@ -414,10 +439,27 @@ int cthreads_test_thread_create(
 		libcerror_error_free(
 		 &error );
 	}
-	/* Test libcthreads_thread_create with pthread_thread_create returning EBUSY
+	result = libcthreads_thread_attributes_free(
+	          &thread_attributes,
+	          &error );
+
+	CTHREADS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	CTHREADS_TEST_ASSERT_IS_NULL(
+	 "thread_attributes",
+	 thread_attributes );
+
+	CTHREADS_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test libcthreads_thread_create with pthread_create returning EBUSY
 	 */
-	cthreads_test_pthread_thread_create_attempts_before_fail       = 0;
-	cthreads_test_real_pthread_thread_create_function_return_value = EBUSY;
+	cthreads_test_pthread_create_attempts_before_fail = 0;
+	cthreads_test_pthread_create_fail_return_value    = EBUSY;
 
 	result = libcthreads_thread_create(
 	          &thread,
@@ -426,9 +468,9 @@ int cthreads_test_thread_create(
 	          NULL,
 	          &error );
 
-	if( cthreads_test_pthread_thread_create_attempts_before_fail != -1 )
+	if( cthreads_test_pthread_create_attempts_before_fail != -1 )
 	{
-		cthreads_test_pthread_thread_create_attempts_before_fail = -1;
+		cthreads_test_pthread_create_attempts_before_fail = -1;
 
 		if( thread != NULL )
 		{
@@ -465,6 +507,14 @@ on_error:
 		libcerror_error_free(
 		 &error );
 	}
+#if defined( HAVE_CTHREADS_TEST_FUNCTION_HOOK )
+	if( thread_attributes != NULL )
+	{
+		libcthreads_thread_attributes_free(
+		 &thread_attributes,
+		 NULL );
+	}
+#endif
 	if( thread != NULL )
 	{
 		libcthreads_thread_join(
@@ -540,18 +590,18 @@ int cthreads_test_thread_join(
 	 "error",
 	 error );
 
-	/* Test libcthreads_thread_join with pthread_thread_join returning EDEADLK
+	/* Test libcthreads_thread_join with pthread_join returning EDEADLK
 	 */
-	cthreads_test_pthread_thread_join_attempts_before_fail       = 0;
-	cthreads_test_real_pthread_thread_join_function_return_value = EDEADLK;
+	cthreads_test_pthread_join_attempts_before_fail = 0;
+	cthreads_test_pthread_join_fail_return_value    = EDEADLK;
 
 	result = libcthreads_thread_join(
 	          &thread,
 	          &error );
 
-	if( cthreads_test_pthread_thread_join_attempts_before_fail != -1 )
+	if( cthreads_test_pthread_join_attempts_before_fail != -1 )
 	{
-		cthreads_test_pthread_thread_join_attempts_before_fail = -1;
+		cthreads_test_pthread_join_attempts_before_fail = -1;
 
 		if( thread != NULL )
 		{
@@ -596,18 +646,18 @@ int cthreads_test_thread_join(
 	 "error",
 	 error );
 
-	/* Test libcthreads_thread_join with pthread_thread_join returning EBUSY
+	/* Test libcthreads_thread_join with pthread_join returning EBUSY
 	 */
-	cthreads_test_pthread_thread_join_attempts_before_fail       = 0;
-	cthreads_test_real_pthread_thread_join_function_return_value = EBUSY;
+	cthreads_test_pthread_join_attempts_before_fail = 0;
+	cthreads_test_pthread_join_fail_return_value    = EBUSY;
 
 	result = libcthreads_thread_join(
 	          &thread,
 	          &error );
 
-	if( cthreads_test_pthread_thread_join_attempts_before_fail != -1 )
+	if( cthreads_test_pthread_join_attempts_before_fail != -1 )
 	{
-		cthreads_test_pthread_thread_join_attempts_before_fail = -1;
+		cthreads_test_pthread_join_attempts_before_fail = -1;
 
 		if( thread != NULL )
 		{
@@ -657,10 +707,6 @@ int cthreads_test_thread_join(
 	CTHREADS_TEST_ASSERT_IS_NULL(
 	 "error",
 	 error );
-
-	/* Allow the callback function to run
-	 */
-	sleep( 0.3 );
 
 	/* Test libcthreads_thread_join with the callback function returning -1
 	 */

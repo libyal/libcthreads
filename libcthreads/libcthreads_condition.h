@@ -47,7 +47,6 @@ typedef struct libcthreads_internal_condition libcthreads_internal_condition_t;
 
 struct libcthreads_internal_condition
 {
-
 #if defined( WINAPI ) && ( WINVER >= 0x0600 )
 	/* The condition variable
 	 */
@@ -81,7 +80,7 @@ struct libcthreads_internal_condition
 
 #else
 #error Missing condition type
-#endif
+#endif /* defined( WINAPI ) && ( WINVER >= 0x0600 ) */
 };
 
 LIBCTHREADS_EXTERN \

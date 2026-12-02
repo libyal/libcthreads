@@ -119,7 +119,7 @@ int libcthreads_condition_initialize(
 	InitializeCriticalSection(
 	 &( internal_condition->wait_critical_section ) );
 
-	internal_condition->signal_semaphore_handle = CreateSemaphore (
+	internal_condition->signal_semaphore_handle = CreateSemaphore(
 	                                               NULL,
 	                                               0,
 	                                               INT_MAX,
@@ -139,7 +139,7 @@ int libcthreads_condition_initialize(
 
 		goto on_error;
 	}
-	internal_condition->signal_event_handle = CreateEvent (
+	internal_condition->signal_event_handle = CreateEvent(
 	                                           NULL,
 	                                           FALSE,
 	                                           FALSE,
@@ -174,7 +174,7 @@ int libcthreads_condition_initialize(
 			libcerror_error_set(
 			 error,
 			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-			 LIBCERROR_RUNTIME_ERROR_FINALIZE_FAILED,
+			 LIBCERROR_RUNTIME_ERROR_INITIALIZE_FAILED,
 			 "%s: unable to initialize condition with error: Insufficient resources.",
 			 function );
 
@@ -185,13 +185,14 @@ int libcthreads_condition_initialize(
 			 error,
 			 pthread_result,
 			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-			 LIBCERROR_RUNTIME_ERROR_FINALIZE_FAILED,
+			 LIBCERROR_RUNTIME_ERROR_INITIALIZE_FAILED,
 			 "%s: unable to initialize condition.",
 			 function );
 
 			goto on_error;
 	}
-#endif
+#endif /* defined( WINAPI ) && ( WINVER >= 0x0600 ) */
+
 	*condition = (libcthreads_condition_t *) internal_condition;
 
 	return( 1 );
@@ -327,7 +328,8 @@ int libcthreads_condition_free(
 				result = -1;
 				break;
 		}
-#endif
+#endif /* defined( WINAPI ) && ( WINVER >= 0x0600 ) */
+
 		memory_free(
 		 internal_condition );
 	}
@@ -451,7 +453,8 @@ int libcthreads_condition_broadcast(
 
 		return( -1 );
 	}
-#endif
+#endif /* defined( WINAPI ) && ( WINVER >= 0x0600 ) */
+
 	return( 1 );
 }
 
@@ -541,7 +544,8 @@ int libcthreads_condition_signal(
 
 		return( -1 );
 	}
-#endif
+#endif /* defined( WINAPI ) && ( WINVER >= 0x0600 ) */
+
 	return( 1 );
 }
 
@@ -727,7 +731,8 @@ int libcthreads_condition_wait(
 
 		return( -1 );
 	}
-#endif
+#endif /* defined( WINAPI ) && ( WINVER >= 0x0600 ) */
+
 	return( 1 );
 }
 

@@ -16,9 +16,9 @@ DPKG_FILES = \
 	dpkg/compat \
 	dpkg/control \
 	dpkg/copyright \
-	dpkg/rules \
 	dpkg/libcthreads-dev.install \
 	dpkg/libcthreads.install \
+	dpkg/rules \
 	dpkg/source/format
 
 GETTEXT_FILES = \
@@ -39,14 +39,14 @@ EXTRA_DIST = \
 	$(SPEC_FILES)
 
 DISTCLEANFILES = \
-	Makefile \
 	config.status \
 	config.cache \
 	config.log \
 	libcthreads.pc \
 	libcthreads.spec \
-	Makefile.in \
-	po/Makevars
+	po/Makevars \
+	Makefile \
+	Makefile.in
 
 pkgconfigdir = $(libdir)/pkgconfig
 

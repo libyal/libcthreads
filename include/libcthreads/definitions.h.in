@@ -36,15 +36,15 @@ enum LIBCTHREADS_COMPARE_DEFINITIONS
 {
 	/* The first value is less than the second value
 	 */
-        LIBCTHREADS_COMPARE_LESS,
+	LIBCTHREADS_COMPARE_LESS,
 
 	/* The first and second values are equal
 	 */
-        LIBCTHREADS_COMPARE_EQUAL,
+	LIBCTHREADS_COMPARE_EQUAL,
 
 	/* The first value is greater than the second value
 	 */
-        LIBCTHREADS_COMPARE_GREATER
+	LIBCTHREADS_COMPARE_GREATER
 };
 
 /* The sort flag definitions

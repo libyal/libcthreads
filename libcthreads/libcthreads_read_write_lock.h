@@ -76,7 +76,7 @@ struct libcthreads_internal_read_write_lock
 
 #else
 #error Missing read/write lock type
-#endif
+#endif /* defined( WINAPI ) && ( WINVER >= 0x0600 ) */
 };
 
 LIBCTHREADS_EXTERN \
