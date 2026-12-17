@@ -21,6 +21,10 @@
 
 #include <common.h>
 
+#if defined( HAVE_STDLIB_H ) || defined( WINAPI )
+#include <stdlib.h>
+#endif
+
 #if defined( HAVE_GNU_DL_DLSYM ) && defined( __GNUC__ )
 #if !defined( __USE_GNU )
 #define __USE_GNU
@@ -34,10 +38,6 @@
 #undef CTHREADS_TEST_DEFINITION_GNU
 #endif
 #endif /* defined( HAVE_GNU_DL_DLSYM ) && defined( __GNUC__ ) */
-
-#if defined( HAVE_STDLIB_H ) || defined( WINAPI )
-#include <stdlib.h>
-#endif
 
 #include "cthreads_test_memory.h"
 
