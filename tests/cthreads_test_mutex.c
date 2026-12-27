@@ -1194,7 +1194,7 @@ int cthreads_test_mutex_try_grab(
 
 #if defined( HAVE_CTHREADS_TEST_FUNCTION_HOOK )
 
-	/* Test libcthreads_mutex_grab with pthread_mutex_trylock returing EBUSY
+	/* Test libcthreads_mutex_grab with pthread_mutex_trylock returning EBUSY
 	 */
 	cthreads_test_pthread_mutex_trylock_attempts_before_fail       = 0;
 	cthreads_test_real_pthread_mutex_trylock_function_return_value = EBUSY;
@@ -1218,7 +1218,7 @@ int cthreads_test_mutex_try_grab(
 		 "error",
 		 error );
 	}
-	/* Test libcthreads_mutex_grab with pthread_mutex_trylock returing EAGAIN
+	/* Test libcthreads_mutex_grab with pthread_mutex_trylock returning EAGAIN
 	 */
 	cthreads_test_pthread_mutex_trylock_attempts_before_fail       = 0;
 	cthreads_test_real_pthread_mutex_trylock_function_return_value = EAGAIN;
@@ -1245,7 +1245,7 @@ int cthreads_test_mutex_try_grab(
 		libcerror_error_free(
 		 &error );
 	}
-	/* Test libcthreads_mutex_grab with pthread_mutex_trylock returing EDEADLK
+	/* Test libcthreads_mutex_grab with pthread_mutex_trylock returning EDEADLK
 	 */
 	cthreads_test_pthread_mutex_trylock_attempts_before_fail       = 0;
 	cthreads_test_real_pthread_mutex_trylock_function_return_value = EDEADLK;
@@ -1272,7 +1272,7 @@ int cthreads_test_mutex_try_grab(
 		libcerror_error_free(
 		 &error );
 	}
-	/* Test libcthreads_mutex_grab with pthread_mutex_trylock returing ENOMEM
+	/* Test libcthreads_mutex_grab with pthread_mutex_trylock returning ENOMEM
 	 */
 	cthreads_test_pthread_mutex_trylock_attempts_before_fail       = 0;
 	cthreads_test_real_pthread_mutex_trylock_function_return_value = ENOMEM;
